@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LAKSH'S PONG</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0b0f;--panel:#13131a;--border:#2a2a3a;
+  --gold:#f5c842;--gold2:#e8a020;--cyan:#00e5ff;--pink:#ff4f9a;
+  --green:#39ff6a;--red:#ff3d3d;--purple:#c084fc;
+  --text:#e8e8f0;--muted:#666680;--r:6px;
+}
+body{background:var(--bg);color:var(--text);font-family:'VT323',monospace;min-height:100vh;overflow-x:hidden}
+.screen{display:none;min-height:100vh;align-items:center;justify-content:center;flex-direction:column}
+.screen.active{display:flex}
+
+/* MENU */
+#menuScreen{gap:4px}
+.menu-title{font-family:'Press Start 2P',monospace;font-size:clamp(2rem,6vw,4rem);color:var(--cyan);
+  text-shadow:0 0 20px #00e5ff88,0 0 60px #00e5ff33;letter-spacing:.05em;margin-bottom:4px;text-align:center}
+.menu-sub{font-size:1.4rem;color:var(--muted);margin-bottom:32px;letter-spacing:.2em}
+.menu-btn{font-family:'Press Start 2P',monospace;font-size:.8rem;padding:16px 36px;
+  border:2px solid var(--border);background:var(--panel);color:var(--text);
+  cursor:pointer;border-radius:var(--r);letter-spacing:.08em;transition:all .15s;margin:5px;min-width:280px;text-align:center}
+.menu-btn:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 16px #00e5ff44;background:#00e5ff0a}
+.menu-btn.gold{border-color:var(--gold);color:var(--gold)}
+.menu-btn.gold:hover{box-shadow:0 0 16px #f5c84244;background:#f5c8420a}
+.menu-btn.purple{border-color:var(--purple);color:var(--purple)}
+.menu-btn.purple:hover{box-shadow:0 0 16px #c084fc44;background:#c084fc0a}
+.token-display{font-size:1.6rem;color:var(--gold);margin-top:20px;letter-spacing:.1em}
+
+/* DIFFICULTY */
+#diffScreen{gap:12px}
+.diff-title{font-family:'Press Start 2P',monospace;font-size:1.3rem;color:var(--cyan);margin-bottom:16px;text-align:center}
+.diff-btn{font-family:'Press Start 2P',monospace;font-size:.7rem;padding:14px 28px;min-width:300px;
+  border:2px solid var(--border);background:var(--panel);color:var(--text);
+  cursor:pointer;border-radius:var(--r);letter-spacing:.05em;transition:all .15s;text-align:left}
+.diff-btn .d-name{display:block;margin-bottom:5px}
+.diff-btn .d-desc{font-size:.95rem;color:var(--muted);font-family:'VT323',monospace;letter-spacing:.05em}
+.diff-btn.easy:hover{border-color:#ffb3c6;color:#ffb3c6;box-shadow:0 0 16px #ffb3c633}
+.diff-btn.med:hover{border-color:var(--green);color:var(--green);box-shadow:0 0 16px #39ff6a33}
+.diff-btn.hard:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 16px #f5c84233}
+.diff-btn.vhard:hover{border-color:var(--pink);color:var(--pink);box-shadow:0 0 16px #ff4f9a33}
+.diff-btn.god:hover{border-color:var(--red);color:var(--red);box-shadow:0 0 16px #ff3d3d33}
+.diff-btn.laksh{border-color:#ff0000;color:#ff6666;animation:lakshpulse 1s infinite}
+.diff-btn.laksh:hover{box-shadow:0 0 30px #ff000066}
+@keyframes lakshpulse{0%,100%{box-shadow:0 0 8px #ff000044}50%{box-shadow:0 0 24px #ff0000aa}}
+.back-btn{font-family:'Press Start 2P',monospace;font-size:.6rem;padding:10px 20px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;
+  border-radius:var(--r);margin-top:12px;transition:all .15s}
+.back-btn:hover{color:var(--text);border-color:var(--text)}
+
+/* GAME */
+.game-header{width:100%;max-width:820px;display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+.player-score{text-align:center}
+.p-label{font-size:.85rem;color:var(--muted);letter-spacing:.1em}
+.p-score{font-family:'Press Start 2P',monospace;font-size:2rem;line-height:1.2}
+.score-left .p-score{color:var(--cyan)}
+.score-right .p-score{color:var(--pink)}
+.game-info{text-align:center;font-size:.9rem;color:var(--muted)}
+.game-info .mode-tag{display:block;font-size:1.2rem;color:var(--text);margin-bottom:2px}
+.token-earn{font-size:1rem;color:var(--gold)}
+#gameCanvas{background:#000;border-top:2px solid var(--border);border-bottom:2px solid var(--border);display:block;max-width:100vw}
+.game-footer{width:100%;max-width:820px;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;font-size:.9rem;color:var(--muted)}
+.powerup-bar{display:flex;gap:8px;align-items:center}
+.pu-slot{width:38px;height:38px;border:1px solid var(--border);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  background:var(--panel);position:relative;overflow:hidden}
+.pu-slot .pu-timer{position:absolute;bottom:0;left:0;height:3px;background:var(--gold)}
+.pu-slot.active{border-color:var(--gold);box-shadow:0 0 8px #f5c84266}
+
+/* BALL SPEED INDICATOR */
+.speed-indicator{font-size:1rem;color:var(--text);text-align:center;letter-spacing:.05em}
+.speed-bar{display:flex;gap:3px;margin-top:3px;justify-content:center}
+.speed-pip{width:13px;height:16px;border-radius:3px;background:var(--border);transition:background .08s,transform .08s,box-shadow .08s}
+.speed-pip.on{background:var(--green);box-shadow:0 0 6px #39ff6a88}
+.speed-pip.hot{background:var(--gold);box-shadow:0 0 8px #f5c84299}
+.speed-pip.max{background:var(--red);box-shadow:0 0 12px #ff3d3dcc;animation:pippulse .25s infinite}
+.speed-pip.pop{animation:pippop .18s ease-out}
+#speedNum{transition:color .1s,transform .12s,text-shadow .1s}
+#speedNum.slow{color:var(--green)}
+#speedNum.mid{color:var(--gold);text-shadow:0 0 10px #f5c84299}
+#speedNum.fast{color:var(--red);text-shadow:0 0 14px #ff3d3dcc;animation:numpulse .3s infinite}
+#speedNum.pop{animation:numpop .18s ease-out}
+.speed-bar-wrap{position:relative}
+#speedFlash{position:absolute;inset:0;border-radius:4px;pointer-events:none;opacity:0}
+#speedFlash.flash{animation:barflash .18s ease-out forwards}
+@keyframes pippulse{0%,100%{opacity:1;transform:scaleY(1)}50%{opacity:.5;transform:scaleY(.7)}}
+@keyframes pippop{0%{transform:scaleY(1)}40%{transform:scaleY(1.6)}100%{transform:scaleY(1)}}
+@keyframes numpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes numpop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+@keyframes barflash{0%{opacity:.7;background:#fff}100%{opacity:0;background:#fff}}
+
+/* PHASE COUNTER */
+.phase-counter{font-size:1rem;color:var(--purple);letter-spacing:.05em}
+
+/* RESULTS */
+#resultScreen{gap:18px;padding:24px}
+.result-title{font-family:'Press Start 2P',monospace;font-size:clamp(1.1rem,4vw,2rem);text-align:center;text-shadow:0 0 20px currentColor}
+.result-win{color:var(--cyan)}.result-lose{color:var(--red)}.result-draw{color:var(--gold)}
+.result-tokens{font-size:2rem;color:var(--gold);text-align:center;margin:4px 0}
+.result-breakdown{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:18px 24px;font-size:1.2rem;line-height:2;min-width:300px}
+.result-breakdown .rb-row{display:flex;justify-content:space-between;gap:32px}
+.rb-val{color:var(--gold)}
+.result-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* SHOP */
+#shopScreen{gap:0;padding:24px;align-items:stretch;max-width:860px;margin:0 auto;width:100%}
+.shop-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+.shop-title{font-family:'Press Start 2P',monospace;font-size:1.2rem;color:var(--gold)}
+.shop-tokens{font-size:1.5rem;color:var(--gold)}
+.shop-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.shop-tab{font-family:'Press Start 2P',monospace;font-size:.55rem;padding:9px 16px;
+  border:1px solid var(--border);background:var(--panel);color:var(--muted);cursor:pointer;border-radius:var(--r);transition:all .15s}
+.shop-tab.active,.shop-tab:hover{border-color:var(--gold);color:var(--gold)}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.shop-item{background:var(--panel);border:2px solid var(--border);border-radius:var(--r);padding:14px;text-align:center;cursor:pointer;transition:all .15s;position:relative}
+.shop-item:hover:not(.owned):not(.cant-afford){border-color:var(--gold);box-shadow:0 0 12px #f5c84222}
+.shop-item.owned{border-color:var(--green);opacity:.7}
+.shop-item.equipped{border-color:var(--cyan);opacity:1;box-shadow:0 0 12px #00e5ff33}
+.shop-item.cant-afford{opacity:.35;cursor:not-allowed}
+.shop-item.secret{border-color:var(--purple) !important;box-shadow:0 0 16px #c084fc44 !important}
+.shop-item .item-preview{font-size:2.2rem;margin-bottom:8px;height:44px;display:flex;align-items:center;justify-content:center}
+.shop-item .item-name{font-family:'Press Start 2P',monospace;font-size:.5rem;margin-bottom:5px;line-height:1.5}
+.shop-item .item-cost{font-size:1.1rem;color:var(--gold)}
+.shop-item .item-cost.free{color:var(--green)}
+.shop-item .item-badge{position:absolute;top:5px;right:5px;font-size:.85rem;background:var(--green);color:#000;padding:1px 5px;border-radius:3px;font-family:'Press Start 2P',monospace;font-size:.38rem}
+.shop-item .item-badge.eq{background:var(--cyan)}
+.item-desc{font-size:.95rem;color:var(--muted);margin-top:3px;line-height:1.3}
+
+/* INVENTORY */
+#invScreen{gap:0;padding:24px;align-items:stretch;max-width:860px;margin:0 auto;width:100%;overflow-y:auto}
+.inv-section{margin-bottom:24px}
+.inv-section-title{font-family:'Press Start 2P',monospace;font-size:.7rem;color:var(--cyan);margin-bottom:12px;letter-spacing:.1em}
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.inv-item{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;position:relative}
+.inv-item.equipped{border-color:var(--cyan);box-shadow:0 0 8px #00e5ff22}
+.inv-item .inv-name{font-family:'Press Start 2P',monospace;font-size:.45rem;margin-top:6px;line-height:1.5}
+.inv-item .inv-badge{position:absolute;top:4px;right:4px;font-size:.38rem;font-family:'Press Start 2P',monospace;background:var(--cyan);color:#000;padding:1px 4px;border-radius:2px}
+.inv-item .inv-equip-btn{font-family:'Press Start 2P',monospace;font-size:.38rem;padding:5px 8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;border-radius:3px;margin-top:6px;transition:all .15s;width:100%}
+.inv-item .inv-equip-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.pu-inv-item{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px;display:flex;align-items:center;gap:12px}
+.pu-inv-icon{font-size:1.8rem}
+.pu-inv-info{flex:1}
+.pu-inv-name{font-family:'Press Start 2P',monospace;font-size:.45rem;margin-bottom:4px}
+.pu-inv-count{font-size:1.1rem;color:var(--gold)}
+.pu-slot-assign{display:flex;gap:6px;margin-top:4px}
+.slot-btn{font-family:'Press Start 2P',monospace;font-size:.35rem;padding:4px 8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;border-radius:3px;transition:all .15s}
+.slot-btn:hover{border-color:var(--gold);color:var(--gold)}
+.slot-btn.assigned{border-color:var(--gold);color:var(--gold);background:#f5c84215}
+
+/* SECRET / CODE */
+#codeScreen{gap:20px;padding:24px}
+.code-title{font-family:'Press Start 2P',monospace;font-size:1.1rem;color:var(--purple);text-align:center;text-shadow:0 0 16px #c084fc88}
+.code-box{background:var(--panel);border:1px solid var(--purple);border-radius:var(--r);padding:24px;text-align:center;width:320px}
+.code-input{font-family:'Press Start 2P',monospace;font-size:1.5rem;background:#000;border:2px solid var(--border);color:var(--text);padding:12px 20px;width:160px;text-align:center;border-radius:var(--r);margin:16px 0;letter-spacing:.3em}
+.code-input:focus{outline:none;border-color:var(--purple)}
+.code-submit{font-family:'Press Start 2P',monospace;font-size:.6rem;padding:12px 24px;border:2px solid var(--purple);background:transparent;color:var(--purple);cursor:pointer;border-radius:var(--r);transition:all .15s}
+.code-submit:hover{background:#c084fc22;box-shadow:0 0 16px #c084fc44}
+.code-msg{font-size:1.1rem;min-height:1.5em;margin-top:8px}
+.code-msg.ok{color:var(--green)}.code-msg.err{color:var(--red)}
+.secret-item{background:linear-gradient(135deg,#1a0a2e,#0a1a2e);border:2px solid var(--purple);border-radius:var(--r);padding:16px;text-align:center;margin-top:12px}
+.secret-item-name{font-family:'Press Start 2P',monospace;font-size:.6rem;color:var(--purple);margin-bottom:6px}
+.secret-item-desc{font-size:1.1rem;color:var(--muted);line-height:1.5}
+
+/* OVERLAY */
+#gameOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.75);z-index:100;flex-direction:column;gap:14px}
+#gameOverlay.active{display:flex}
+#overlayMsg{font-family:'Press Start 2P',monospace;font-size:clamp(.9rem,3vw,1.6rem);color:var(--cyan);text-shadow:0 0 20px #00e5ff88;text-align:center;padding:0 20px}
+#overlaySmall{font-size:1.3rem;color:var(--muted)}
+
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* TOUCH CONTROLS */
+.touch-controls{display:none;width:100%;max-width:820px;gap:8px;padding:8px 16px;box-sizing:border-box}
+.touch-zone{flex:1;height:80px;border:1px solid var(--border);border-radius:var(--r);
+  background:var(--panel);display:flex;align-items:center;justify-content:center;
+  font-size:1.8rem;color:var(--muted);user-select:none;-webkit-user-select:none;
+  touch-action:none;cursor:pointer;transition:background .1s}
+.touch-zone:active,.touch-zone.pressed{background:#ffffff18;border-color:var(--cyan)}
+.touch-row{display:flex;gap:8px;width:100%}
+@media(pointer:coarse),(max-width:700px){
+  .touch-controls{display:flex;flex-direction:column}
+  .game-footer .powerup-bar span[style*="Q/E"],.game-footer .powerup-bar span[style*="1/2"]{display:none}
+}
+@media(max-width:600px){
+  .menu-btn{min-width:240px;font-size:.7rem}
+  .diff-btn{min-width:240px}
+  .shop-grid,.inv-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .p-score{font-size:1.4rem}
+  .game-header{padding:6px 8px}
+  .game-footer{padding:4px 8px;font-size:.75rem}
+  .pu-slot{width:30px;height:30px;font-size:1.1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ MENU ══ -->
+<div id="menuScreen" class="screen active">
+  <div class="menu-title">LAKSH'S</div>
+  <div style="font-family:'Press Start 2P',monospace;font-size:clamp(1.2rem,3vw,2rem);color:var(--pink);text-shadow:0 0 16px #ff4f9a88;letter-spacing:.1em;margin-bottom:4px;text-align:center">PONG</div>
+  <div class="menu-sub">BY LAKSH · ARCADE EDITION</div>
+  <button class="menu-btn" onclick="showDiff()">▶ 1 PLAYER VS BOT</button>
+  <button class="menu-btn" onclick="startGame('2p',null)">▶ 2 PLAYER LOCAL</button>
+  <button class="menu-btn gold" onclick="showShop()">🪙 SHOP</button>
+  <button class="menu-btn purple" onclick="showInv()">🎒 INVENTORY</button>
+  <button class="menu-btn" onclick="showScreen('codeScreen')" style="border-color:#555;color:#888;font-size:.65rem">🔐 ENTER CODE</button>
+  <div class="token-display">🪙 <span id="menuTokens">0</span> TOKENS</div>
+</div>
+
+<!-- ══ DIFFICULTY ══ -->
+<div id="diffScreen" class="screen">
+  <div class="diff-title">LAKSH'S GAUNTLET</div>
+  <button class="diff-btn easy" onclick="startGame('1p','easy')">
+    <span class="d-name">🌸 RUHANI MODE</span>
+    <span class="d-desc">Totally clueless bot · slow start · earn 3 tokens/win</span>
+  </button>
+  <button class="diff-btn med" onclick="startGame('1p','medium')">
+    <span class="d-name">🟢 EASY</span>
+    <span class="d-desc">Slow bot · medium start speed · earn 6 tokens/win</span>
+  </button>
+  <button class="diff-btn hard" onclick="startGame('1p','hard')">
+    <span class="d-name">🟡 MEDIUM</span>
+    <span class="d-desc">Decent bot · faster start · earn 10 tokens/win</span>
+  </button>
+  <button class="diff-btn vhard" onclick="startGame('1p','hard2')">
+    <span class="d-name">🔴 HARD</span>
+    <span class="d-desc">Fast bot · fast start · earn 15 tokens/win</span>
+  </button>
+  <button class="diff-btn god" onclick="startGame('1p','god')">
+    <span class="d-name">💀 GOD MODE</span>
+    <span class="d-desc">Nearly perfect · earn 20 tokens/win</span>
+  </button>
+  <button class="diff-btn laksh" onclick="startGame('1p','laksh')">
+    <span class="d-name">☠️ LAKSH'S LEVEL</span>
+    <span class="d-desc">IMPOSSIBLE. Teleports. You will not win.</span>
+  </button>
+  <button class="back-btn" onclick="showScreen('menuScreen')">◀ BACK</button>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="gameScreen" class="screen">
+  <div class="game-header">
+    <div class="player-score score-left">
+      <div class="p-label" id="leftLabel">PLAYER 1</div>
+      <div class="p-score" id="scoreLeft">0</div>
+    </div>
+    <div class="game-info">
+      <span class="mode-tag" id="modeTag">VS BOT</span>
+      <span class="token-earn" id="tokenEarn"></span>
+      <div class="speed-indicator">
+        <span style="font-size:.75rem;color:var(--muted);letter-spacing:.12em">BALL SPEED</span>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:3px;justify-content:center">
+          <div class="speed-bar-wrap" style="position:relative;display:flex;align-items:center;gap:6px">
+            <div class="speed-bar" id="speedBar"></div>
+            <div id="speedFlash"></div>
+          </div>
+          <span id="speedNum" style="font-family:'Press Start 2P',monospace;font-size:.6rem;min-width:36px;text-align:left;color:var(--green)">1.0×</span>
+        </div>
+      </div>
+    </div>
+    <div class="player-score score-right">
+      <div class="p-label" id="rightLabel">BOT</div>
+      <div class="p-score" id="scoreRight">0</div>
+    </div>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+  <div class="game-footer">
+    <div class="powerup-bar">
+      <span style="font-size:.8rem;margin-right:4px">P1:</span>
+      <div class="pu-slot" id="pu-left-0"><div class="pu-timer" style="width:0%"></div></div>
+      <div class="pu-slot" id="pu-left-1"><div class="pu-timer" style="width:0%"></div></div>
+      <span style="font-size:.75rem;color:var(--muted);margin-left:2px">[Q/E]</span>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:.85rem">LAKSH'S PONG · SPC=pause · ESC=quit</div>
+      <div class="phase-counter" id="phaseCounter" style="display:none"></div>
+    </div>
+    <div class="powerup-bar">
+      <span style="font-size:.75rem;color:var(--muted);margin-right:2px">[1/2]</span>
+      <div class="pu-slot" id="pu-right-0"><div class="pu-timer" style="width:0%"></div></div>
+      <div class="pu-slot" id="pu-right-1"><div class="pu-timer" style="width:0%"></div></div>
+      <span style="font-size:.8rem;margin-left:4px">P2:</span>
+    </div>
+  </div>
+  <!-- TOUCH CONTROLS -->
+  <div class="touch-controls" id="touchControls">
+    <div class="touch-row" id="p1TouchRow">
+      <div class="touch-zone" id="t-left-up" ontouchstart="touchStart('left','up')" ontouchend="touchEnd('left','up')">▲</div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:60px">
+        <div style="font-size:.6rem;color:var(--muted)">P1</div>
+        <div id="pu-touch-0" class="pu-slot" style="width:32px;height:32px" ontouchstart="touchActivatePU(0,'left')"><div class="pu-timer" style="width:0%"></div></div>
+      </div>
+      <div class="touch-zone" id="t-left-down" ontouchstart="touchStart('left','down')" ontouchend="touchEnd('left','down')">▼</div>
+    </div>
+    <div class="touch-row" id="p2TouchRow" style="display:none">
+      <div class="touch-zone" id="t-right-up" ontouchstart="touchStart('right','up')" ontouchend="touchEnd('right','up')">▲</div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:60px">
+        <div style="font-size:.6rem;color:var(--muted)">P2</div>
+        <div id="pu-touch-1" class="pu-slot" style="width:32px;height:32px" ontouchstart="touchActivatePU(0,'right')"><div class="pu-timer" style="width:0%"></div></div>
+      </div>
+      <div class="touch-zone" id="t-right-down" ontouchstart="touchStart('right','down')" ontouchend="touchEnd('right','down')">▼</div>
+    </div>
+    <div style="display:flex;gap:8px;width:100%">
+      <button class="touch-zone" style="height:48px;font-size:1rem;font-family:'Press Start 2P',monospace;font-size:.55rem" ontouchstart="touchPause()">⏸ PAUSE</button>
+      <button class="touch-zone" style="height:48px;font-size:.55rem;font-family:'Press Start 2P',monospace" onclick="cancelAnimationFrame(rafId);document.removeEventListener('keydown',onKey);showScreen('menuScreen')">⌂ MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESULT ══ -->
+<div id="resultScreen" class="screen">
+  <div class="result-title" id="resultTitle">YOU WIN!</div>
+  <div class="result-tokens" id="resultTokens"></div>
+  <div class="result-breakdown" id="resultBreakdown"></div>
+  <div class="result-btns">
+    <button class="menu-btn" onclick="rematch()">↺ REMATCH</button>
+    <button class="menu-btn gold" onclick="showShop()">🪙 SHOP</button>
+    <button class="menu-btn" onclick="showScreen('menuScreen')">⌂ MENU</button>
+  </div>
+</div>
+
+<!-- ══ SHOP ══ -->
+<div id="shopScreen" class="screen" style="overflow-y:auto;align-items:flex-start;padding-top:24px">
+  <div style="width:100%;max-width:860px;margin:0 auto;padding:0 16px 40px">
+    <div class="shop-header">
+      <div class="shop-title">🪙 LAKSH'S SHOP</div>
+      <div class="shop-tokens">🪙 <span id="shopTokens">0</span></div>
+    </div>
+    <div class="shop-tabs">
+      <button class="shop-tab active" onclick="switchTab('paddles',this)">PADDLES</button>
+      <button class="shop-tab" onclick="switchTab('balls',this)">BALLS</button>
+      <button class="shop-tab" onclick="switchTab('powerups',this)">POWERUPS</button>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+    <div style="display:flex;justify-content:center">
+      <button class="back-btn" onclick="showScreen('menuScreen')">◀ BACK TO MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ INVENTORY ══ -->
+<div id="invScreen" class="screen" style="overflow-y:auto;align-items:flex-start;padding-top:24px;min-height:100vh">
+  <div style="width:100%;max-width:860px;margin:0 auto;padding:0 16px 40px">
+    <div class="shop-header">
+      <div class="shop-title">🎒 LAKSH'S VAULT</div>
+      <div class="shop-tokens">🪙 <span id="invTokens">0</span></div>
+    </div>
+    <div id="invContent"></div>
+    <div style="display:flex;justify-content:center;margin-top:16px">
+      <button class="back-btn" onclick="showScreen('menuScreen')">◀ BACK TO MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CODE SCREEN ══ -->
+<div id="codeScreen" class="screen">
+  <div class="code-title">🔐 LAKSH'S VAULT</div>
+  <div class="code-box">
+    <div style="font-size:1.1rem;color:var(--muted);margin-bottom:8px">Enter your code below</div>
+    <input class="code-input" id="codeInput" type="text" maxlength="6" placeholder="??">
+    <div class="code-msg" id="codeMsg"></div>
+    <button class="code-submit" onclick="submitCode()">SUBMIT</button>
+    <div id="secretRewards"></div>
+  </div>
+  <button class="back-btn" onclick="showScreen('menuScreen')">◀ BACK</button>
+</div>
+
+<!-- ══ GAME OVERLAY ══ -->
+<div id="gameOverlay">
+  <div id="overlayMsg"></div>
+  <div id="overlaySmall"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  SAVE STATE
+// ══════════════════════════════════════════════════════
+const SAVE_KEY = 'pong_arcade_v2';
+function loadSave(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{};}catch(e){return {};}}
+function writeSave(d){try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));}catch(e){}}
+
+let save = loadSave();
+if(save.tokens===undefined) save.tokens = 0;
+if(!save.owned)    save.owned    = ['paddle_default','ball_default'];
+if(!save.equipped) save.equipped = {paddle:'paddle_default',ball:'ball_default'};
+if(!save.puOwned)  save.puOwned  = [];
+if(!save.puSlots)  save.puSlots  = [null,null];
+if(!save.secrets)  save.secrets  = {};  // {infCoins: bool, phaseGun: bool}
+writeSave(save);
+
+// ══════════════════════════════════════════════════════
+//  SHOP / INVENTORY DATA
+// ══════════════════════════════════════════════════════
+const PADDLES = [
+  {id:'paddle_default',name:'CLASSIC',   cost:0,  desc:'The original',          color:'#ffffff',glowColor:null,      shape:'rect', spd:1.0,  spdLabel:'★★★☆☆'},
+  {id:'paddle_cyan',   name:'NEON CYAN', cost:20, desc:'Glows cyan',             color:'#00e5ff',glowColor:'#00e5ff', shape:'rect', spd:1.0,  spdLabel:'★★★☆☆'},
+  {id:'paddle_pink',   name:'HOT PINK',  cost:20, desc:'Glows pink',             color:'#ff4f9a',glowColor:'#ff4f9a', shape:'rect', spd:1.05, spdLabel:'★★★☆☆'},
+  {id:'paddle_gold',   name:'GOLDEN',    cost:40, desc:'Worth it',               color:'#f5c842',glowColor:'#f5c842', shape:'rect', spd:1.1,  spdLabel:'★★★★☆'},
+  {id:'paddle_thin',   name:'RAZOR',     cost:60, desc:'Half height, 2× speed',  color:'#ffffff',glowColor:'#fff',    shape:'thin', spd:1.9,  spdLabel:'★★★★★'},
+  {id:'paddle_wide',   name:'BLOCKER',   cost:80, desc:'1.5× height, slower',    color:'#39ff6a',glowColor:'#39ff6a', shape:'wide', spd:0.65, spdLabel:'★★☆☆☆'},
+  {id:'paddle_fire',   name:'FIRE',      cost:120,desc:'Animated fire trail',    color:'#ff6a00',glowColor:'#ff6a00', shape:'fire', spd:1.25, spdLabel:'★★★★☆'},
+  {id:'paddle_ice',    name:'GLACIER',   cost:120,desc:'Slows ball on contact',  color:'#a0f0ff',glowColor:'#a0f0ff', shape:'rect', spd:0.85, spdLabel:'★★☆☆☆'},
+  {id:'paddle_laksh',  name:'LAKSH',     cost:2222,desc:'Tall · fast · slows ball · rainbow ice trail', color:'rainbow', glowColor:'rainbow', shape:'laksh', spd:1.7, spdLabel:'★★★★★'},
+];
+const BALLS = [
+  {id:'ball_default', name:'CLASSIC',  cost:0,  desc:'Standard',          color:'#ffffff',shape:'square'},
+  {id:'ball_circle',  name:'ROUND',    cost:15, desc:'Circular ball',      color:'#ffffff',shape:'circle'},
+  {id:'ball_cyan',    name:'PLASMA',   cost:30, desc:'Glowing cyan',       color:'#00e5ff',shape:'circle'},
+  {id:'ball_big',     name:'BOULDER',  cost:50, desc:'2× size',            color:'#aaaaaa',shape:'big'},
+  {id:'ball_tiny',    name:'NEEDLE',   cost:50, desc:'Half size, faster',  color:'#ffff00',shape:'tiny'},
+  {id:'ball_rainbow', name:'RAINBOW',  cost:100,desc:'Color-shifting',     color:'rainbow',shape:'circle'},
+  {id:'ball_ghost',   name:'GHOST',    cost:150,desc:'Phases through wall once',color:'#aaaaff',shape:'circle'},
+];
+const POWERUPS_SHOP = [
+  {id:'pu_speed',     name:'SPEED SURGE',  cost:30, desc:'Ball 2× speed 5s',       icon:'⚡',duration:5000},
+  {id:'pu_big',       name:'BIG PADDLE',   cost:40, desc:'Your paddle 2× height 8s',icon:'⬆️',duration:8000},
+  {id:'pu_freeze',    name:'FREEZE',       cost:60, desc:'Freeze opponent 3s',      icon:'❄️',duration:3000},
+  {id:'pu_multiball', name:'MULTIBALL',    cost:80, desc:'Spawn 2 extra balls 8s',  icon:'🔱',duration:8000},
+  {id:'pu_curve',     name:'CURVEBALL',    cost:50, desc:'Next hit curves hard',    icon:'🌀',duration:0},
+  {id:'pu_shield',    name:'SHIELD',       cost:70, desc:'Block 1 goal',            icon:'🛡️',duration:0},
+  {id:'pu_mirror',    name:'MIRROR',       cost:90, desc:'Reverse opponent 4s',     icon:'🪞',duration:4000},
+  // New powerups based on ball speed mechanic
+  {id:'pu_overclock', name:'OVERCLOCK',    cost:100,desc:'Max speed instantly + 10s',icon:'🔥',duration:10000},
+  {id:'pu_anchor',    name:'ANCHOR',       cost:55, desc:'Opp paddle half speed 6s',icon:'⚓',duration:6000},
+];
+
+// ══════════════════════════════════════════════════════
+//  SECRET CODE SYSTEM
+// ══════════════════════════════════════════════════════
+function submitCode(){
+  const code = document.getElementById('codeInput').value.trim();
+  const msgEl = document.getElementById('codeMsg');
+  const rwEl  = document.getElementById('secretRewards');
+
+  if(code === '67'){
+    const active = save.secrets.infCoins || save.secrets.phaseGun;
+    if(active){
+      // REVOKE — toggle off
+      save.secrets.code67   = false;
+      save.secrets.infCoins = false;
+      save.secrets.phaseGun = false;
+      // restore a real token count from pre-cheat if we stashed it, else just 0
+      if(save.secrets.savedTokens !== undefined){
+        save.tokens = save.secrets.savedTokens;
+        delete save.secrets.savedTokens;
+      }
+      writeSave(save);
+      msgEl.className = 'code-msg err';
+      msgEl.textContent = '✗ CHEATS DEACTIVATED';
+      rwEl.innerHTML = `<div style="color:var(--muted);font-size:1rem;margin-top:12px;line-height:1.8">
+        Infinite coins: <span style="color:var(--red)">OFF</span><br>
+        Phase gun: <span style="color:var(--red)">OFF</span><br>
+        <span style="font-size:.85rem">Enter 67 again to re-enable.</span>
+      </div>`;
+      updateAllTokenDisplays();
+    } else {
+      // ENABLE
+      save.secrets.code67   = true;
+      save.secrets.infCoins = true;
+      save.secrets.phaseGun = true;
+      save.secrets.savedTokens = save.tokens; // stash real count
+      writeSave(save);
+      msgEl.className = 'code-msg ok';
+      msgEl.textContent = '✓ CHEATS ACTIVATED!';
+      rwEl.innerHTML = `
+        <div style="color:var(--muted);font-size:1rem;margin-top:12px;line-height:1.8">
+          Infinite coins: <span style="color:var(--green)">ON</span><br>
+          Phase gun: <span style="color:var(--green)">ON</span> (press F in-game)<br>
+          <span style="font-size:.85rem;color:var(--muted)">Enter 67 again to disable.</span>
+        </div>
+        <div class="secret-item" style="margin-top:10px">
+          <div class="secret-item-name">∞ INFINITE COINS + 👻 PHASE GUN</div>
+          <div class="secret-item-desc">All items free · 3 phase uses/match<br>Enter 67 again to revert.</div>
+        </div>`;
+      updateAllTokenDisplays();
+    }
+  } else if(code === '22'){
+    // RESET all progress
+    save.tokens    = 0;
+    save.owned     = ['paddle_default','ball_default'];
+    save.equipped  = {paddle:'paddle_default', ball:'ball_default'};
+    save.puOwned   = [];
+    save.puSlots   = [null, null];
+    save.secrets   = {};
+    writeSave(save);
+    msgEl.className = 'code-msg err';
+    msgEl.textContent = '⚠ PROGRESS RESET';
+    rwEl.innerHTML = `<div style="color:var(--muted);font-size:1rem;margin-top:12px;line-height:1.8">
+      All tokens, items, and cheats wiped.<br>
+      <span style="font-size:.85rem">Starting fresh.</span>
+    </div>`;
+    updateAllTokenDisplays();
+  } else {
+    msgEl.className = 'code-msg err';
+    msgEl.textContent = '✗ INVALID CODE';
+    rwEl.innerHTML = '';
+  }
+}
+
+function updateAllTokenDisplays(){
+  const display = save.secrets.infCoins ? '∞' : save.tokens;
+  document.getElementById('menuTokens').textContent = display;
+  const st = document.getElementById('shopTokens');
+  if(st) st.textContent = display;
+  const it = document.getElementById('invTokens');
+  if(it) it.textContent = display;
+}
+
+// ══════════════════════════════════════════════════════
+//  SCREEN MANAGEMENT
+// ══════════════════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showDiff(){ showScreen('diffScreen'); }
+function showShop(){ renderShop(); showScreen('shopScreen'); }
+function showInv(){ renderInventory(); showScreen('invScreen'); }
+
+// ══════════════════════════════════════════════════════
+//  SHOP LOGIC
+// ══════════════════════════════════════════════════════
+let shopTab = 'paddles';
+function switchTab(t, btn){
+  shopTab = t;
+  document.querySelectorAll('.shop-tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderShop();
+}
+
+function canAfford(cost){ return save.secrets.infCoins || save.tokens >= cost; }
+
+function renderShop(){
+  updateAllTokenDisplays();
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  const items = shopTab==='paddles' ? PADDLES : shopTab==='balls' ? BALLS : POWERUPS_SHOP;
+  items.forEach(item=>{
+    const ownedCosmetic = save.owned.includes(item.id);
+    const puCount = save.puOwned.filter(x=>x===item.id).length;
+    const owned = ownedCosmetic || (shopTab==='powerups' && puCount>0);
+    const equipped = save.equipped.paddle===item.id || save.equipped.ball===item.id;
+    const cantAfford = !ownedCosmetic && shopTab!=='powerups' ? !canAfford(item.cost) : (shopTab==='powerups' && !canAfford(item.cost));
+    const div = document.createElement('div');
+    div.className = 'shop-item'+(equipped?' equipped':ownedCosmetic&&shopTab!=='powerups'?' owned':cantAfford?' cant-afford':'');
+
+    let preview='';
+    if(shopTab==='paddles'){
+      const hMul=item.shape==='thin'?.5:item.shape==='wide'?1.5:item.shape==='laksh'?2.0:1;
+      const hh=56*hMul;
+      const fillAttr=item.shape==='laksh'?'url(#lg)':item.color;
+      preview=`<svg width="36" height="${Math.min(56,hh+4)}" viewBox="0 0 36 ${Math.min(56,hh+4)}"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff4f9a"/><stop offset="33%" stop-color="#f5c842"/><stop offset="66%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#39ff6a"/></linearGradient></defs><rect x="11" y="${(Math.min(56,hh+4)-hh)/2}" width="14" height="${hh}" rx="3" fill="${fillAttr}"/></svg>`;
+    } else if(shopTab==='balls'){
+      const c=item.color==='rainbow'?'#ff4f9a':item.color;
+      const s=item.shape==='big'?11:item.shape==='tiny'?4:7;
+      preview=item.shape==='circle'||item.shape==='big'||item.shape==='tiny'&&item.shape!=='square'
+        ?`<svg width="36" height="36"><circle cx="18" cy="18" r="${s}" fill="${c}"/></svg>`
+        :`<svg width="36" height="36"><rect x="${18-s}" y="${18-s}" width="${s*2}" height="${s*2}" fill="${c}"/></svg>`;
+    } else {
+      preview=`<span style="font-size:1.9rem">${item.icon}</span>`;
+    }
+
+    let badge='';
+    if(equipped) badge='<div class="item-badge eq">EQ</div>';
+    else if(ownedCosmetic&&shopTab!=='powerups') badge='<div class="item-badge">✓</div>';
+
+    const costLabel = item.cost===0?'FREE':(save.secrets.infCoins?'🪙 FREE':'🪙 '+item.cost);
+    const spdBar = shopTab==='paddles' && item.spd
+      ? `<div style="margin:4px 0 2px;font-size:.75rem;color:var(--muted);letter-spacing:.05em">SPD</div>
+         <div style="display:flex;gap:2px;justify-content:center;margin-bottom:4px">${
+           [1,2,3,4,5].map(i=>{
+             const filled = item.spd >= 0.9 ? Math.round(item.spd/0.4) >= i
+               : i===1;
+             const color = item.spd>=1.6?'var(--red)':item.spd>=1.1?'var(--gold)':item.spd<0.8?'var(--muted)':'var(--green)';
+             return `<div style="width:12px;height:8px;border-radius:2px;background:${i<=Math.round(item.spd*2.5)?color:'var(--border)'}"></div>`;
+           }).join('')
+         }
+         <span style="font-size:.75rem;color:var(--muted);margin-left:4px">${item.spdLabel}</span></div>`
+      : '';
+    div.innerHTML=`${badge}<div class="item-preview">${preview}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-desc">${item.desc}</div>
+      ${spdBar}
+      <div class="item-cost ${item.cost===0?'free':''}">${costLabel}${shopTab==='powerups'&&puCount>0?` <span style="color:var(--green)">(x${puCount})</span>`:''}`;
+    div.onclick=()=>shopBuy(item);
+    grid.appendChild(div);
+  });
+
+  // Secret phase gun item if unlocked
+  if(shopTab==='powerups' && save.secrets.phaseGun){
+    const div=document.createElement('div');
+    div.className='shop-item secret';
+    div.innerHTML=`<div class="item-preview">👻</div>
+      <div class="item-name">PHASE GUN</div>
+      <div class="item-desc">Make opponent phase thru ball. 3 uses/match.</div>
+      <div class="item-cost free">SECRET</div>`;
+    div.style.borderColor='var(--purple)';
+    div.onclick=()=>flash('Phase Gun active! Press F in-game to use (3x/match)');
+    grid.appendChild(div);
+  }
+}
+
+function shopBuy(item){
+  const ownedCosmetic = save.owned.includes(item.id);
+  if(shopTab==='powerups'){
+    if(!canAfford(item.cost)){flash('Not enough tokens!');return;}
+    if(!save.secrets.infCoins) save.tokens -= item.cost;
+    save.puOwned.push(item.id);
+    for(let i=0;i<2;i++){if(!save.puSlots[i]){save.puSlots[i]=item.id;break;}}
+    writeSave(save);renderShop();return;
+  }
+  if(ownedCosmetic){
+    if(shopTab==='paddles') save.equipped.paddle=item.id;
+    else save.equipped.ball=item.id;
+    writeSave(save);renderShop();return;
+  }
+  if(!canAfford(item.cost)){flash('Not enough tokens!');return;}
+  if(!save.secrets.infCoins) save.tokens -= item.cost;
+  save.owned.push(item.id);
+  if(shopTab==='paddles') save.equipped.paddle=item.id;
+  else save.equipped.ball=item.id;
+  writeSave(save);renderShop();
+}
+
+function flash(msg){
+  document.getElementById('overlayMsg').textContent=msg;
+  document.getElementById('overlaySmall').textContent='';
+  const ov=document.getElementById('gameOverlay');
+  ov.classList.add('active');
+  setTimeout(()=>ov.classList.remove('active'),1800);
+}
+
+// ══════════════════════════════════════════════════════
+//  INVENTORY
+// ══════════════════════════════════════════════════════
+function renderInventory(){
+  updateAllTokenDisplays();
+  const cont = document.getElementById('invContent');
+  cont.innerHTML = '';
+
+  // Paddles
+  const myPaddles = PADDLES.filter(p=>save.owned.includes(p.id));
+  let padHtml = `<div class="inv-section"><div class="inv-section-title">🏓 PADDLES (${myPaddles.length}/${PADDLES.length})</div><div class="inv-grid">`;
+  myPaddles.forEach(p=>{
+    const eq = save.equipped.paddle===p.id;
+    const hh2=46*(p.shape==='thin'?.5:p.shape==='wide'?1.5:p.shape==='laksh'?2:1);
+    const invFill=p.shape==='laksh'?'url(#ilg)':p.color;
+    const svg=`<svg width="30" height="${Math.max(46,hh2+2)}" viewBox="0 0 30 ${Math.max(46,hh2+2)}"><defs><linearGradient id="ilg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff4f9a"/><stop offset="33%" stop-color="#f5c842"/><stop offset="66%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#39ff6a"/></linearGradient></defs><rect x="8" y="${(Math.max(46,hh2+2)-hh2)/2}" width="14" height="${hh2}" rx="3" fill="${invFill}"/></svg>`;
+    padHtml+=`<div class="inv-item${eq?' equipped':''}">
+      ${eq?'<div class="inv-badge">EQ</div>':''}
+      <div style="display:flex;justify-content:center">${svg}</div>
+      <div class="inv-name">${p.name}</div>
+      ${!eq?`<button class="inv-equip-btn" onclick="invEquip('paddle','${p.id}')">EQUIP</button>`:'<div style="font-size:.8rem;color:var(--cyan);margin-top:6px">EQUIPPED</div>'}
+    </div>`;
+  });
+  padHtml+='</div></div>';
+  cont.innerHTML += padHtml;
+
+  // Balls
+  const myBalls = BALLS.filter(b=>save.owned.includes(b.id));
+  let ballHtml = `<div class="inv-section"><div class="inv-section-title">⚪ BALLS (${myBalls.length}/${BALLS.length})</div><div class="inv-grid">`;
+  myBalls.forEach(b=>{
+    const eq = save.equipped.ball===b.id;
+    const c=b.color==='rainbow'?'#ff4f9a':b.color;
+    const s=b.shape==='big'?10:b.shape==='tiny'?4:7;
+    const svg=b.shape==='circle'||b.shape==='big'
+      ?`<svg width="30" height="30"><circle cx="15" cy="15" r="${s}" fill="${c}"/></svg>`
+      :`<svg width="30" height="30"><rect x="${15-s}" y="${15-s}" width="${s*2}" height="${s*2}" fill="${c}"/></svg>`;
+    ballHtml+=`<div class="inv-item${eq?' equipped':''}">
+      ${eq?'<div class="inv-badge">EQ</div>':''}
+      <div style="display:flex;justify-content:center">${svg}</div>
+      <div class="inv-name">${b.name}</div>
+      ${!eq?`<button class="inv-equip-btn" onclick="invEquip('ball','${b.id}')">EQUIP</button>`:'<div style="font-size:.8rem;color:var(--cyan);margin-top:6px">EQUIPPED</div>'}
+    </div>`;
+  });
+  ballHtml+='</div></div>';
+  cont.innerHTML += ballHtml;
+
+  // Powerups
+  const puMap = {};
+  save.puOwned.forEach(id=>{ puMap[id]=(puMap[id]||0)+1; });
+  const puIds = Object.keys(puMap);
+
+  if(save.secrets.phaseGun && !puMap['pu_phase']) puMap['pu_phase']=0; // show special
+  let puHtml = `<div class="inv-section"><div class="inv-section-title">⚡ POWERUPS IN STOCK</div>`;
+  if(puIds.length===0 && !save.secrets.phaseGun){
+    puHtml+='<div style="color:var(--muted);font-size:1.1rem">No powerups owned. Buy some in the shop!</div>';
+  } else {
+    puIds.forEach(id=>{
+      const def=POWERUPS_SHOP.find(p=>p.id===id);
+      if(!def) return;
+      const count=puMap[id];
+      const s0=save.puSlots[0]===id,s1=save.puSlots[1]===id;
+      puHtml+=`<div class="pu-inv-item" style="margin-bottom:8px">
+        <div class="pu-inv-icon">${def.icon}</div>
+        <div class="pu-inv-info">
+          <div class="pu-inv-name">${def.name}</div>
+          <div class="pu-inv-count">x${count} in stock</div>
+          <div class="pu-slot-assign">
+            <button class="slot-btn${s0?' assigned':''}" onclick="assignSlot(0,'${id}')">SLOT 1${s0?' ✓':''}</button>
+            <button class="slot-btn${s1?' assigned':''}" onclick="assignSlot(1,'${id}')">SLOT 2${s1?' ✓':''}</button>
+          </div>
+        </div>
+      </div>`;
+    });
+    if(save.secrets.phaseGun){
+      puHtml+=`<div class="pu-inv-item" style="margin-bottom:8px;border-color:var(--purple)">
+        <div class="pu-inv-icon">👻</div>
+        <div class="pu-inv-info">
+          <div class="pu-inv-name" style="color:var(--purple)">PHASE GUN (SECRET)</div>
+          <div class="pu-inv-count" style="color:var(--purple)">3 uses per match</div>
+          <div style="font-size:.9rem;color:var(--muted)">Press F in-game to activate</div>
+        </div>
+      </div>`;
+    }
+  }
+  puHtml+='</div>';
+  cont.innerHTML += puHtml;
+}
+
+function invEquip(type,id){
+  if(type==='paddle') save.equipped.paddle=id;
+  else save.equipped.ball=id;
+  writeSave(save);
+  renderInventory();
+}
+function assignSlot(slot,id){
+  save.puSlots[slot]=id;
+  writeSave(save);
+  renderInventory();
+}
+
+// ══════════════════════════════════════════════════════
+//  GAME ENGINE
+// ══════════════════════════════════════════════════════
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+let W,H;
+const WIN_SCORE=7;
+const PADDLE_W=14;
+
+// Difficulty config: {botSpeed, botErr, startSpeedMul, tokenReward}
+const DIFF_CONFIG={
+  easy:   {botSpeed:0.008, botErr:120, startMul:0.45, accelPct:0.04, capMul:1.5, tokens:3,  label:'RUHANI MODE'},
+  medium: {botSpeed:0.022, botErr:60,  startMul:0.75, accelPct:0.06, capMul:2.0, tokens:6,  label:'EASY'},
+  hard:   {botSpeed:0.048, botErr:28,  startMul:1.15, accelPct:0.09, capMul:2.8, tokens:10, label:'MEDIUM'},
+  hard2:  {botSpeed:0.085, botErr:10,  startMul:1.6,  accelPct:0.13, capMul:3.5, tokens:15, label:'HARD'},
+  god:    {botSpeed:0.95,  botErr:0,   startMul:2.2,  accelPct:0.18, capMul:4.5, tokens:20, label:'GOD MODE'},
+  laksh:  {botSpeed:999,   botErr:0,   startMul:3.0,  accelPct:0.25, capMul:6.0, tokens:50, label:"LAKSH'S LEVEL"},
+};
+
+let gMode,gDiff,gRunning,gPaused;
+let scoreL,scoreR;
+let leftPaddle,rightPaddle;
+let balls=[];
+let activePUs=[];
+let shields={left:false,right:false};
+let frozen={left:false,right:false,until:0};
+let mirroredUntil={left:0,right:0};
+let curveNext={left:false,right:false};
+let lastMode,lastDiff;
+let rafId,lastTs=0;
+let rainbowHue=0;
+let activePUSlots=[null,null];
+let puSlotTimers=[0,0];
+// Phase gun state
+let phaseGunCharges=0;
+let phaseActive={right:false,until:0}; // opponent phases through
+
+function getPaddleDef(){return PADDLES.find(p=>p.id===save.equipped.paddle)||PADDLES[0];}
+function getBallDef(){return BALLS.find(b=>b.id===save.equipped.ball)||BALLS[0];}
+function paddleHeight(){
+  const def=getPaddleDef(),base=Math.round(H*0.18);
+  if(def.shape==='thin')  return Math.round(base*0.5);
+  if(def.shape==='wide')  return Math.round(base*1.5);
+  if(def.shape==='laksh') return Math.round(base*2.0);
+  return base;
+}
+function paddleSpeed(){
+  const def=getPaddleDef();
+  const diffMul={easy:0.75,medium:0.9,hard:1.05,hard2:1.2,god:1.4,laksh:1.6}[gDiff]||1.0;
+  const base=H*0.016*diffMul;
+  if(def.shape==='thin')  return base*1.9;
+  if(def.shape==='wide')  return base*0.65;
+  if(def.shape==='laksh') return base*1.7;
+  return base;
+}
+function ballBaseSize(){
+  const def=getBallDef(),base=Math.max(8,Math.round(W*0.016));
+  if(def.shape==='big')  return base*2;
+  if(def.shape==='tiny') return Math.max(5,Math.round(base*0.55));
+  return base;
+}
+
+// Ball speed tracking
+let globalHitCount=0;
+const MAX_HITS=10;
+function getBallSpeedMul(){
+  const cfg=DIFF_CONFIG[gDiff]||{accelPct:0.06,capMul:2.0};
+  return Math.min(1 + globalHitCount*cfg.accelPct, cfg.capMul);
+}
+function updateSpeedBar(justHit){
+  const bar=document.getElementById('speedBar');
+  const numEl=document.getElementById('speedNum');
+  const flashEl=document.getElementById('speedFlash');
+  if(!bar) return;
+  const pips=10;
+  let html='';
+  for(let i=0;i<pips;i++){
+    const on=i<globalHitCount;
+    const hot=on && i>=6;
+    const max=on && i>=9;
+    const isNew=justHit && i===globalHitCount-1;
+    html+=`<div class="speed-pip${max?' max':hot?' hot':on?' on':''}${isNew?' pop':''}"></div>`;
+  }
+  bar.innerHTML=html;
+  if(numEl){
+    const mul=getBallSpeedMul();
+    numEl.textContent=mul.toFixed(1)+'×';
+    const cls=mul>=2.5?'fast':mul>=1.5?'mid':'slow';
+    numEl.className=cls+(justHit?' pop':'');
+    if(justHit) setTimeout(()=>{ numEl.classList.remove('pop'); },200);
+  }
+  if(justHit && flashEl){
+    flashEl.classList.remove('flash');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('flash');
+  }
+}
+
+function startGame(mode,diff){
+  lastMode=mode; lastDiff=diff;
+  gMode=mode; gDiff=diff;
+  gRunning=false; gPaused=false;
+
+  const maxW=Math.min(window.innerWidth,820);
+  W=Math.floor(maxW/2)*2;
+  H=Math.round(W*(9/16));
+  H=Math.max(H,280);
+  canvas.width=W; canvas.height=H;
+
+  scoreL=0; scoreR=0;
+  globalHitCount=0;
+  updateScoreDisplay();
+  updateSpeedBar();
+
+  const cfg=DIFF_CONFIG[diff]||DIFF_CONFIG.medium;
+  document.getElementById('leftLabel').textContent='PLAYER 1';
+  document.getElementById('rightLabel').textContent=mode==='1p'?`BOT (${cfg.label})`:'PLAYER 2';
+  document.getElementById('modeTag').textContent=mode==='1p'?'VS BOT':'2 PLAYER';
+  document.getElementById('tokenEarn').textContent=mode==='1p'?`🪙 +${cfg.tokens} on win`:'';
+
+  const pH=paddleHeight();
+  leftPaddle={x:30,y:H/2-pH/2,w:PADDLE_W,h:pH};
+  rightPaddle={x:W-30-PADDLE_W,y:H/2-pH/2,w:PADDLE_W,h:pH};
+
+  activePUs=[]; shields={left:false,right:false};
+  frozen={left:false,right:false,until:0};
+  mirroredUntil={left:0,right:0};
+  curveNext={left:false,right:false};
+  activePUSlots=[...save.puSlots];
+  puSlotTimers=[0,0];
+
+  // Phase gun
+  phaseGunCharges = save.secrets.phaseGun ? 3 : 0;
+  phaseActive={right:false,until:0};
+  const phaseEl=document.getElementById('phaseCounter');
+  if(phaseGunCharges>0){ phaseEl.style.display='block'; phaseEl.textContent=`👻 PHASE x${phaseGunCharges}`; }
+  else phaseEl.style.display='none';
+
+  balls=[makeBall(1)];
+  renderPUSlots();
+
+  showScreen('gameScreen');
+  cancelAnimationFrame(rafId);
+  showOverlay('READY?','PRESS SPACE TO START');
+  document.addEventListener('keydown',onKey);
+  rafId=requestAnimationFrame(loop);
+}
+
+function rematch(){startGame(lastMode,lastDiff);}
+
+function baseSpeed(){
+  const cfg=DIFF_CONFIG[gDiff]||{startMul:1};
+  return Math.max(W*0.005,4)*cfg.startMul;
+}
+function makeBall(dir){
+  const spd=baseSpeed();
+  const angle=(Math.random()*0.6-0.3);
+  const ndx=dir*Math.cos(angle), ndy=Math.sin(angle);
+  return{x:W/2,y:H/2+(Math.random()-0.5)*H*0.2,
+    dx:ndx*spd, dy:ndy*spd,
+    ndx, ndy, // unit direction (updated on bounces)
+    spd,      // clean scalar speed
+    trail:[],ghostUsed:false};
+}
+
+// ── INPUT ──
+const keys={};
+function onKey(e){
+  keys[e.key]=true;
+  if(e.key===' '){
+    e.preventDefault();
+    if(!gRunning){gRunning=true;hideOverlay();}
+    else{gPaused=!gPaused;if(gPaused)showOverlay('PAUSED','SPACE to continue');else hideOverlay();}
+  }
+  if(e.key==='Escape'){cancelAnimationFrame(rafId);document.removeEventListener('keydown',onKey);showScreen('menuScreen');}
+  if(e.key==='q'||e.key==='Q') activatePUSlot(0,'left');
+  if(e.key==='e'||e.key==='E') activatePUSlot(1,'left');
+  if(e.key==='1') activatePUSlot(0,'right');
+  if(e.key==='2') activatePUSlot(1,'right');
+  // Phase gun
+  if((e.key==='f'||e.key==='F') && phaseGunCharges>0 && gRunning && !gPaused){
+    phaseGunCharges--;
+    phaseActive.right=true;
+    phaseActive.until=Date.now()+3000;
+    const el=document.getElementById('phaseCounter');
+    if(el) el.textContent=`👻 PHASE x${phaseGunCharges}`;
+    if(phaseGunCharges===0 && el) setTimeout(()=>{el.style.display='none';},3100);
+  }
+}
+window.addEventListener('keyup',e=>{keys[e.key]=false;});
+
+function activatePUSlot(slot,side){
+  const id=activePUSlots[slot];if(!id) return;
+  const def=POWERUPS_SHOP.find(p=>p.id===id);if(!def) return;
+  applyPowerup(id,side,def.duration);
+  const idx=save.puOwned.indexOf(id);
+  if(idx!==-1) save.puOwned.splice(idx,1);
+  const remaining=save.puOwned.filter(x=>x===id).length;
+  if(remaining===0 && save.puSlots[slot]===id){save.puSlots[slot]=null;activePUSlots[slot]=null;}
+  writeSave(save);
+  if(def.duration>0) puSlotTimers[slot]=def.duration;
+  renderPUSlots();
+}
+
+function applyPowerup(id,side,dur){
+  const now=Date.now();
+  if(id==='pu_speed')    activePUs.push({type:'speed',endTime:now+dur});
+  if(id==='pu_big')      activePUs.push({type:'big',side,endTime:now+dur});
+  if(id==='pu_freeze')   {const opp=side==='left'?'right':'left';frozen[opp]=true;frozen.until=now+dur;}
+  if(id==='pu_multiball'){for(let i=0;i<2;i++) balls.push(makeBall(Math.random()>.5?1:-1));activePUs.push({type:'multiball',endTime:now+dur});}
+  if(id==='pu_curve')    curveNext[side]=true;
+  if(id==='pu_shield')   shields[side]=true;
+  if(id==='pu_mirror')   {const opp=side==='left'?'right':'left';mirroredUntil[opp]=now+dur;}
+  if(id==='pu_overclock'){globalHitCount=MAX_HITS;updateSpeedBar();activePUs.push({type:'overclock',endTime:now+dur});}
+  if(id==='pu_anchor')   {const opp=side==='left'?'right':'left';activePUs.push({type:'anchor',side:opp,endTime:now+dur});}
+}
+
+function renderPUSlots(){
+  for(let i=0;i<2;i++){
+    const id=activePUSlots[i];
+    for(const prefix of['left','right']){
+      const el=document.getElementById(`pu-${prefix}-${i}`);
+      if(!el) continue;
+      const def=id?POWERUPS_SHOP.find(p=>p.id===id):null;
+      const count=id?save.puOwned.filter(x=>x===id).length:0;
+      el.innerHTML=def?`${def.icon}<span style="position:absolute;bottom:1px;right:2px;font-size:.6rem;color:var(--gold)">${count}</span><div class="pu-timer" style="width:100%"></div>`:`<div class="pu-timer" style="width:0%"></div>`;
+      el.classList.toggle('active',!!def);
+    }
+  }
+}
+
+// ── LOOP ──
+// (loop defined below with touch injection)
+
+function update(dt){
+  const dt60=dt/(1000/60);
+  const now=Date.now();
+  rainbowHue=(rainbowHue+2)%360;
+
+  if(frozen.until && now>frozen.until){frozen.left=false;frozen.right=false;}
+  if(phaseActive.right && now>phaseActive.until) phaseActive.right=false;
+
+  // PU timers
+  for(let i=0;i<2;i++){
+    if(puSlotTimers[i]>0){
+      puSlotTimers[i]-=dt;
+      for(const prefix of['left','right']){
+        const el=document.getElementById(`pu-${prefix}-${i}`);
+        if(el){const t=el.querySelector('.pu-timer');const def=POWERUPS_SHOP.find(p=>p.id===activePUSlots[i]);if(t&&def) t.style.width=Math.max(0,puSlotTimers[i]/def.duration*100)+'%';}
+      }
+    }
+  }
+
+  // Expire PUs
+  activePUs=activePUs.filter(p=>{
+    if(p.type==='multiball'&&now>p.endTime){balls=balls.slice(0,1);return false;}
+    if(p.type==='overclock'&&now>p.endTime){globalHitCount=0;updateSpeedBar();}
+    return now<p.endTime;
+  });
+
+  // Paddle heights
+  const bigL=activePUs.some(p=>p.type==='big'&&p.side==='left');
+  const bigR=activePUs.some(p=>p.type==='big'&&p.side==='right');
+  const baseH=paddleHeight();
+  leftPaddle.h=bigL?baseH*2:baseH;
+  rightPaddle.h=bigR?baseH*2:baseH;
+
+  // Anchor (slow)
+  const anchorL=activePUs.some(p=>p.type==='anchor'&&p.side==='left');
+  const anchorR=activePUs.some(p=>p.type==='anchor'&&p.side==='right');
+
+  // Speed multiplier from PUs
+  const puSpeedMul=activePUs.some(p=>p.type==='speed')?1.8:1;
+  // Hit-based speed mul
+  const hitSpeedMul=getBallSpeedMul();
+  const totalSpeedMul=puSpeedMul*hitSpeedMul;
+
+  const spd=paddleSpeed()*dt60;
+  const mirL=now<mirroredUntil.left;
+  const mirR=now<mirroredUntil.right;
+
+  if(!frozen.left){
+    const factor=anchorL?0.4:1;
+    const up=mirL?(keys['s']||keys['S']):(keys['w']||keys['W']);
+    const down=mirL?(keys['w']||keys['W']):(keys['s']||keys['S']);
+    if(up)   leftPaddle.y=Math.max(0,leftPaddle.y-spd*factor);
+    if(down) leftPaddle.y=Math.min(H-leftPaddle.h,leftPaddle.y+spd*factor);
+  }
+  if(gMode==='2p'&&!frozen.right){
+    const factor=anchorR?0.4:1;
+    const up=mirR?keys['ArrowDown']:keys['ArrowUp'];
+    const down=mirR?keys['ArrowUp']:keys['ArrowDown'];
+    if(up)   rightPaddle.y=Math.max(0,rightPaddle.y-spd*factor);
+    if(down) rightPaddle.y=Math.min(H-rightPaddle.h,rightPaddle.y+spd*factor);
+  }
+
+  // Bot AI
+  if(gMode==='1p'&&!frozen.right){
+    const cfg=DIFF_CONFIG[gDiff]||DIFF_CONFIG.medium;
+    const factor=anchorR?0.4:1;
+
+    if(gDiff==='laksh'){
+      // LAKSH: teleports instantly to ball
+      const target=balls.find(b=>b.dx>0)||balls[0];
+      rightPaddle.y=Math.max(0,Math.min(H-rightPaddle.h,target.y-rightPaddle.h/2));
+    } else {
+      const bSpd=cfg.botSpeed*H*dt60*factor;
+      const target=balls.reduce((best,b)=>b.dx>0&&(!best||Math.abs(b.x-W)<Math.abs(best.x-W))?b:best,null)||balls[0];
+      const targetY=target.y+cfg.botErr*(Math.random()*2-1);
+      const cy=rightPaddle.y+rightPaddle.h/2;
+      if(cy<targetY-4) rightPaddle.y=Math.min(H-rightPaddle.h,rightPaddle.y+bSpd);
+      else if(cy>targetY+4) rightPaddle.y=Math.max(0,rightPaddle.y-bSpd);
+    }
+  }
+
+  // Move balls
+  for(let bi=balls.length-1;bi>=0;bi--){
+    const b=balls[bi];
+    b.trail.push({x:b.x,y:b.y});
+    if(b.trail.length>10) b.trail.shift();
+
+    // Keep dx/dy as unit-scaled by spd; apply speedMul only to movement
+    const vx=b.dx*totalSpeedMul;
+    const vy=b.dy*totalSpeedMul;
+    b.x+=vx*dt60;
+    b.y+=vy*dt60;
+
+    const bS=ballBaseSize();
+    const ballDef=getBallDef();
+
+    // Wall bounce
+    if(ballDef.id==='ball_ghost'&&!b.ghostUsed){
+      if(b.y+bS>=H){b.y=H-bS;b.ghostUsed=true;}
+    } else {
+      if(b.y<=0){b.y=0;b.dy=Math.abs(b.dy);}
+      if(b.y+bS>=H){b.y=H-bS;b.dy=-Math.abs(b.dy);}
+    }
+
+    const paddleDef=getPaddleDef();
+
+    // Left paddle hit
+    if(b.dx<0&&b.x<=leftPaddle.x+leftPaddle.w&&b.x+bS>=leftPaddle.x&&
+       b.y+bS>=leftPaddle.y&&b.y<=leftPaddle.y+leftPaddle.h){
+      b.x=leftPaddle.x+leftPaddle.w+1;
+      const relY=(b.y+bS/2-(leftPaddle.y+leftPaddle.h/2))/(leftPaddle.h/2);
+      const angle=relY*Math.PI/3.2;
+      if(globalHitCount<MAX_HITS){ globalHitCount++;updateSpeedBar(true);} else updateSpeedBar(true);
+      // Increment clean speed scalar by fixed amount per hit
+      const cfg2=DIFF_CONFIG[gDiff]||{accelPct:0.06,capMul:2.0};
+      const cap=baseSpeed()*cfg2.capMul;
+      b.spd=Math.min(b.spd*(1+cfg2.accelPct*0.3), cap);
+      if(paddleDef.id==='paddle_ice'||paddleDef.shape==='laksh') b.spd*=0.55;
+      b.dx=Math.abs(Math.cos(angle))*b.spd;
+      b.dy=Math.sin(angle)*b.spd;
+      if(curveNext.left){b.dy+=b.spd*0.25*(relY>0?1:-1);curveNext.left=false;}
+    }
+
+    // Right paddle hit — check phase gun
+    const rightPhasing=phaseActive.right&&now<phaseActive.until;
+    if(!rightPhasing&&b.dx>0&&b.x+bS>=rightPaddle.x&&b.x<=rightPaddle.x+rightPaddle.w&&
+       b.y+bS>=rightPaddle.y&&b.y<=rightPaddle.y+rightPaddle.h){
+      b.x=rightPaddle.x-bS-1;
+      const relY=(b.y+bS/2-(rightPaddle.y+rightPaddle.h/2))/(rightPaddle.h/2);
+      const angle=relY*Math.PI/3.2;
+      if(globalHitCount<MAX_HITS){globalHitCount++;updateSpeedBar(true);} else updateSpeedBar(true);
+      const cfg3=DIFF_CONFIG[gDiff]||{accelPct:0.06,capMul:2.0};
+      const cap2=baseSpeed()*cfg3.capMul;
+      b.spd=Math.min(b.spd*(1+cfg3.accelPct*0.3), cap2);
+      b.dx=-Math.abs(Math.cos(angle))*b.spd;
+      b.dy=Math.sin(angle)*b.spd;
+      if(curveNext.right){b.dy+=b.spd*0.25*(relY>0?1:-1);curveNext.right=false;}
+    }
+
+    // Scoring
+    if(b.x+bS<-bS*3){
+      if(balls.length>1){balls.splice(bi,1);continue;}
+      if(shields.left){shields.left=false;balls[bi]=makeBall(1);continue;}
+      scoreR++;updateScoreDisplay();
+      updateSpeedBar();
+      if(scoreR>=WIN_SCORE){endRound();return;}
+      balls[bi]=makeBall(1);
+    }
+    if(b.x>W+bS*3){
+      if(balls.length>1){balls.splice(bi,1);continue;}
+      if(shields.right){shields.right=false;balls[bi]=makeBall(-1);continue;}
+      scoreL++;updateScoreDisplay();
+      updateSpeedBar();
+      if(scoreL>=WIN_SCORE){endRound();return;}
+      balls[bi]=makeBall(-1);
+    }
+  }
+}
+
+function updateScoreDisplay(){
+  document.getElementById('scoreLeft').textContent=scoreL;
+  document.getElementById('scoreRight').textContent=scoreR;
+}
+
+// ── DRAW ──
+function draw(){
+  ctx.fillStyle='#000';
+  ctx.fillRect(0,0,W,H);
+
+  // Speed tint on court
+  const sm=getBallSpeedMul();
+  if(sm>1.5){
+    const a=(sm-1.5)/0.5*0.08;
+    ctx.fillStyle=`rgba(255,60,60,${a})`;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  // Center line
+  ctx.setLineDash([H*0.025,H*0.02]);
+  ctx.strokeStyle='#222';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // PU overlays
+  activePUs.forEach(p=>{
+    if(p.type==='speed'){ctx.fillStyle='#f5c84218';ctx.fillRect(0,0,W,H);}
+    if(p.type==='overclock'){ctx.fillStyle='rgba(255,100,0,0.07)';ctx.fillRect(0,0,W,H);}
+  });
+
+  // Shield
+  if(shields.left) {ctx.fillStyle='#00e5ff22';ctx.fillRect(0,0,30,H);ctx.fillStyle='#00e5ff';ctx.fillRect(0,0,3,H);}
+  if(shields.right){ctx.fillStyle='#00e5ff22';ctx.fillRect(W-30,0,30,H);ctx.fillStyle='#00e5ff';ctx.fillRect(W-3,0,3,H);}
+
+  // Phase gun effect on opponent side
+  const now=Date.now();
+  if(phaseActive.right&&now<phaseActive.until){
+    ctx.fillStyle='rgba(192,132,252,0.1)';ctx.fillRect(W/2,0,W/2,H);
+    ctx.fillStyle='rgba(192,132,252,0.6)';
+    ctx.font='bold 14px monospace';ctx.textAlign='center';
+    ctx.fillText('👻 PHASING',W*0.75,20);
+  }
+
+  // Freeze
+  if(frozen.left) {ctx.fillStyle='rgba(0,200,255,0.06)';ctx.fillRect(0,0,W/2,H);}
+  if(frozen.right){ctx.fillStyle='rgba(0,200,255,0.06)';ctx.fillRect(W/2,0,W/2,H);}
+
+  // Laksh level — scary red pulse
+  if(gDiff==='laksh'){
+    ctx.fillStyle=`rgba(255,0,0,${0.03+0.03*Math.sin(Date.now()/200)})`;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  // Paddles
+  drawPaddle(leftPaddle,'left');
+  drawPaddle(rightPaddle,'right');
+  balls.forEach(b=>drawBall(b));
+}
+
+function paddleColor(side){
+  const def=getPaddleDef();
+  if(side==='right'&&gMode==='1p'){
+    if(gDiff==='laksh') return `hsl(${(Date.now()/10)%360},100%,55%)`;
+    return '#ffffff';
+  }
+  if(def.id==='paddle_fire')  return `hsl(${(Date.now()/20)%360},100%,60%)`;
+  if(def.shape==='laksh')     return `hsl(${(Date.now()/8)%360},100%,65%)`;
+  return def.color;
+}
+
+function drawPaddle(p,side){
+  const color=paddleColor(side);
+  const def=getPaddleDef();
+  const glow=(side==='right'&&gMode==='1p')?null:def.glowColor;
+
+  // Phase gun: draw right paddle ghosted
+  if(side==='right'&&phaseActive.right&&Date.now()<phaseActive.until){
+    ctx.save();ctx.globalAlpha=0.25;
+  }
+
+  const isLakshPaddle = def.shape==='laksh';
+  const glowColor2 = isLakshPaddle ? `hsl(${(Date.now()/8)%360},100%,60%)` : glow;
+  if(glowColor2){
+    ctx.save();ctx.shadowColor=glowColor2;ctx.shadowBlur=isLakshPaddle?28:18;
+    ctx.fillStyle=glowColor2;ctx.beginPath();
+    rrp(ctx,p.x-2,p.y-2,p.w+4,p.h+4,5);ctx.fill();ctx.restore();
+  }
+  ctx.fillStyle=color;ctx.beginPath();rrp(ctx,p.x,p.y,p.w,p.h,3);ctx.fill();
+
+  // Laksh paddle: rainbow ice crystal particles along edges
+  if(isLakshPaddle&&side!=='right'){
+    for(let i=0;i<5;i++){
+      const cy=p.y+(p.h/(5))*i+Math.random()*p.h/5;
+      const hue=(Date.now()/6+i*72)%360;
+      ctx.fillStyle=`hsla(${hue},100%,80%,${0.5+Math.random()*0.4})`;
+      // tiny diamond crystal
+      const cx=p.x-4+Math.random()*4, sz=2+Math.random()*3;
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);
+      ctx.fillRect(-sz/2,-sz/2,sz,sz);ctx.restore();
+    }
+  }
+
+  if(side==='right'&&phaseActive.right&&Date.now()<phaseActive.until) ctx.restore();
+
+  if(def.id==='paddle_fire'&&side!=='right'){
+    for(let i=0;i<4;i++){
+      ctx.fillStyle=`hsla(${(Date.now()/10+i*30)%360},100%,60%,${0.3+Math.random()*0.3})`;
+      ctx.fillRect(p.x-5+Math.random()*4,p.y+(p.h/4)*i+Math.random()*8,4,4);
+    }
+  }
+}
+
+function drawBall(b){
+  const def=getBallDef();
+  const bS=ballBaseSize();
+  const color=def.color==='rainbow'?`hsl(${rainbowHue},100%,60%)`:def.color;
+  const isCircle=def.shape==='circle'||def.shape==='big'||def.shape==='tiny';
+
+  // Trail — gets longer/more intense at high speed
+  const trailLen=Math.min(b.trail.length,4+Math.floor(globalHitCount/2));
+  b.trail.slice(-trailLen).forEach((t,i,arr)=>{
+    const a=(i/arr.length)*0.45;
+    ctx.globalAlpha=a;ctx.fillStyle=color;
+    const ts=bS*(i/arr.length)*0.8;
+    if(isCircle){ctx.beginPath();ctx.arc(t.x+bS/2,t.y+bS/2,Math.max(1,ts/2),0,Math.PI*2);ctx.fill();}
+    else ctx.fillRect(t.x+bS/2-ts/2,t.y+bS/2-ts/2,ts,ts);
+    ctx.globalAlpha=1;
+  });
+
+  // Glow
+  if(def.color!=='#ffffff'){
+    ctx.save();ctx.shadowColor=color;ctx.shadowBlur=14;ctx.fillStyle=color;
+    if(isCircle){ctx.beginPath();ctx.arc(b.x+bS/2,b.y+bS/2,bS/2+2,0,Math.PI*2);ctx.fill();}
+    else ctx.fillRect(b.x-1,b.y-1,bS+2,bS+2);
+    ctx.restore();
+  }
+
+  // Max speed fire aura
+  if(globalHitCount>=MAX_HITS){
+    ctx.save();ctx.shadowColor='#ff4400';ctx.shadowBlur=20;
+    ctx.globalAlpha=0.5+0.3*Math.sin(Date.now()/80);
+    ctx.fillStyle='#ff6600';
+    if(isCircle){ctx.beginPath();ctx.arc(b.x+bS/2,b.y+bS/2,bS/2+4,0,Math.PI*2);ctx.fill();}
+    else ctx.fillRect(b.x-3,b.y-3,bS+6,bS+6);
+    ctx.restore();
+  }
+
+  ctx.fillStyle=color;
+  if(isCircle){ctx.beginPath();ctx.arc(b.x+bS/2,b.y+bS/2,bS/2,0,Math.PI*2);ctx.fill();}
+  else ctx.fillRect(b.x,b.y,bS,bS);
+}
+
+function rrp(ctx,x,y,w,h,r){
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+function showOverlay(msg,small){
+  document.getElementById('overlayMsg').textContent=msg;
+  document.getElementById('overlaySmall').textContent=small||'';
+  document.getElementById('gameOverlay').classList.add('active');
+}
+function hideOverlay(){document.getElementById('gameOverlay').classList.remove('active');}
+
+// ── END ROUND ──
+function endRound(){
+  cancelAnimationFrame(rafId);
+  document.removeEventListener('keydown',onKey);
+  gRunning=false;
+
+  const cfg=DIFF_CONFIG[gDiff]||{tokens:4};
+  let tokensEarned=0,breakdown='';
+
+  if(gMode==='1p'){
+    if(scoreL>scoreR){
+      tokensEarned=cfg.tokens;
+      const margin=scoreL-scoreR;
+      if(margin>=5) tokensEarned+=5;
+    } else {
+      tokensEarned=Math.max(1,Math.floor(scoreL/2));
+    }
+    if(!save.secrets.infCoins){ save.tokens+=tokensEarned; writeSave(save); }
+    const dispTok=save.secrets.infCoins?'∞':save.tokens;
+    breakdown=`<div class="rb-row"><span>Your score</span><span class="rb-val">${scoreL}</span></div>
+      <div class="rb-row"><span>Bot score</span><span class="rb-val">${scoreR}</span></div>
+      <div class="rb-row"><span>Difficulty</span><span class="rb-val">${(DIFF_CONFIG[gDiff]?.label||gDiff).toUpperCase()}</span></div>
+      <div class="rb-row"><span>Tokens earned</span><span class="rb-val">🪙 +${tokensEarned}</span></div>
+      <div class="rb-row"><span>Total tokens</span><span class="rb-val">🪙 ${dispTok}</span></div>`;
+  } else {
+    tokensEarned=4;
+    if(!save.secrets.infCoins){save.tokens+=tokensEarned;writeSave(save);}
+    const winner=scoreL>scoreR?'PLAYER 1':'PLAYER 2';
+    const dispTok=save.secrets.infCoins?'∞':save.tokens;
+    breakdown=`<div class="rb-row"><span>P1 score</span><span class="rb-val">${scoreL}</span></div>
+      <div class="rb-row"><span>P2 score</span><span class="rb-val">${scoreR}</span></div>
+      <div class="rb-row"><span>Winner</span><span class="rb-val">${winner}</span></div>
+      <div class="rb-row"><span>Tokens earned</span><span class="rb-val">🪙 +${tokensEarned}</span></div>
+      <div class="rb-row"><span>Total tokens</span><span class="rb-val">🪙 ${dispTok}</span></div>`;
+  }
+
+  const titleEl=document.getElementById('resultTitle');
+  const won=scoreL>scoreR;
+  if(gMode==='2p'){
+    titleEl.className='result-title result-win';
+    titleEl.textContent=scoreL>scoreR?'🏆 PLAYER 1 WINS!':'🏆 PLAYER 2 WINS!';
+  } else if(won){
+    titleEl.className='result-title result-win';
+    titleEl.textContent= gDiff==='laksh'?'🤯 IMPOSSIBLE... YOU WON??':'🏆 YOU WIN!';
+  } else {
+    titleEl.className='result-title result-lose';
+    titleEl.textContent= gDiff==='laksh'?'☠️ LAKSH WINS. AS EXPECTED.':'💀 YOU LOSE';
+  }
+
+  document.getElementById('resultTokens').textContent=`+${tokensEarned} 🪙 TOKENS`;
+  document.getElementById('resultBreakdown').innerHTML=breakdown;
+  updateAllTokenDisplays();
+  showScreen('resultScreen');
+}
+
+// ── INIT ──
+updateAllTokenDisplays();
+
+// ── TOUCH CONTROLS ──
+const touchKeys={};
+function touchStart(side,dir){
+  const k=side+dir;
+  touchKeys[k]=true;
+  document.getElementById('t-'+side+'-'+dir).classList.add('pressed');
+}
+function touchEnd(side,dir){
+  const k=side+dir;
+  touchKeys[k]=false;
+  document.getElementById('t-'+side+'-'+dir).classList.remove('pressed');
+}
+function touchPause(){
+  if(!gRunning){gRunning=true;hideOverlay();}
+  else{gPaused=!gPaused;if(gPaused)showOverlay('PAUSED','TAP PAUSE TO CONTINUE');else hideOverlay();}
+}
+function touchActivatePU(slot,side){
+  activatePUSlot(slot,side);
+}
+
+// Inject touch keys into the update loop's key reading
+const _origUpdate = update;
+// Patch keys object with touch state every frame
+const origLoop = loop;
+function loop(ts){
+  // Merge touch into keys
+  if(touchKeys['leftup'])   { keys['w']=true; } else { if(!keys['w'] ) delete keys['w']; }
+  if(touchKeys['leftdown']) { keys['s']=true; } else { if(!keys['s'] ) delete keys['s']; }
+  if(touchKeys['rightup'])    { keys['ArrowUp']=true; } else { if(!keys['ArrowUp']) delete keys['ArrowUp']; }
+  if(touchKeys['rightdown'])  { keys['ArrowDown']=true; } else { if(!keys['ArrowDown']) delete keys['ArrowDown']; }
+  rafId = requestAnimationFrame(loop);
+  const dt=Math.min(ts-lastTs,50);
+  lastTs=ts;
+  if(gRunning && !gPaused) update(dt);
+  draw();
+}
+
+// Show/hide P2 touch row based on mode
+const _origStart = startGame;
+startGame = function(mode, diff){
+  _origStart(mode, diff);
+  const p2row = document.getElementById('p2TouchRow');
+  if(p2row) p2row.style.display = mode==='2p' ? 'flex' : 'none';
+};
+</script>
+</body>
+</html>
